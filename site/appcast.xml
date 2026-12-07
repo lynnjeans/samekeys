@@ -1,10 +1,31 @@
-<?xml version='1.0' encoding='utf-8'?>
-<rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
   <channel>
     <title>SameKeys</title>
     <link>https://samekeys.com/</link>
     <description>SameKeys updates</description>
     <language>en</language>
+    <item>
+      <title>SameKeys 1.5.2</title>
+      <pubDate>Mon, 07 Dec 2026 19:08:30 GMT</pubDate>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>1.5.2</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description xml:lang="en">&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;Clipboard history&lt;/b&gt;: what you copy is kept on disk, not in memory; the history takes up at most 200 MB, the oldest items go first, and pinned items stay.&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;Updates&lt;/b&gt;: the update feed is signed, and each update is verified before it is unpacked.&lt;/li&gt;
+&lt;/ul&gt;</description>
+      <description xml:lang="zh-Hans">&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;剪贴板历史&lt;/b&gt;：复制的内容存在磁盘上，不再占用大量内存；历史最多占 200 MB，超出先删最旧的，固定的条目保留。&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;自动更新&lt;/b&gt;：更新信息带签名，更新包在解开前先验证。&lt;/li&gt;
+&lt;/ul&gt;</description>
+      <description xml:lang="ja">&lt;ul&gt;
+  &lt;li&gt;&lt;b&gt;クリップボード履歴&lt;/b&gt;：コピーした内容はメモリではなくディスクに保存されます。履歴は最大 200 MB で、超えると古い項目から削除されます。ピン留めした項目は残ります。&lt;/li&gt;
+  &lt;li&gt;&lt;b&gt;アップデート&lt;/b&gt;：アップデート情報には署名が付き、アップデートは展開する前に検証されます。&lt;/li&gt;
+&lt;/ul&gt;</description>
+      <enclosure url="https://github.com/lynnjeans/samekeys/releases/download/v1.5.2/SameKeys-1.5.2.dmg" length="5315681" type="application/octet-stream" sparkle:edSignature="yrkY6aRDvX2L473B+ZrXj0qt9CsfKmYHYge+DrFccoNBfvwP3xFZtxMbPyHdeUo1pRGezXFVTDYuT/C5fPdDCQ=="></enclosure>
+    </item>
     <item>
       <title>SameKeys 1.5.1</title>
       <pubDate>Wed, 25 Nov 2026 09:26:59 GMT</pubDate>
@@ -20,7 +41,7 @@
       <description xml:lang="ja">&lt;ul&gt;
   &lt;li&gt;&lt;b&gt;セットアップガイド&lt;/b&gt;：言語を切り替えると、すぐに最前面に戻ります。開いているあいだに Dock のアイコンをクリックすると、ガイドが前面に出ます。&lt;/li&gt;
 &lt;/ul&gt;</description>
-      <enclosure url="https://github.com/lynnjeans/samekeys/releases/download/v1.5.1/SameKeys-1.5.1.dmg" length="5278691" type="application/octet-stream" sparkle:edSignature="5Stu98PRiJrYnTMkGJPNyG5w2YoEDi7V2j2fHCj2/3tWaY+T9UIHfv8fGR/GbtDtC9Qdz8jz7XPIc+63q8shAw==" />
+      <enclosure url="https://github.com/lynnjeans/samekeys/releases/download/v1.5.1/SameKeys-1.5.1.dmg" length="5278691" type="application/octet-stream" sparkle:edSignature="5Stu98PRiJrYnTMkGJPNyG5w2YoEDi7V2j2fHCj2/3tWaY+T9UIHfv8fGR/GbtDtC9Qdz8jz7XPIc+63q8shAw=="></enclosure>
     </item>
     <item>
       <title>SameKeys 1.5</title>
@@ -58,27 +79,10 @@
   &lt;li&gt;&lt;b&gt;パスワード欄&lt;/b&gt;：バックグラウンドのアプリがセキュア入力を使っていてショートカットが止まると、メニューバーにそのアプリを表示します。&lt;/li&gt;
   &lt;li&gt;&lt;b&gt;クリップボード履歴&lt;/b&gt;：リモートデスクトップなどでコピーしても、キーが止まらなくなりました。&lt;/li&gt;
 &lt;/ul&gt;</description>
-      <enclosure url="https://github.com/lynnjeans/samekeys/releases/download/v1.5/SameKeys-1.5.dmg" length="5266430" type="application/octet-stream" sparkle:edSignature="pieZwVrERnxHFeGjIwIVADOtcDo018L1HNY0LsDihOUkuRRJdnHynkwRUAX+GdigS9KBSvSrxMoWPb2iwcnSAA==" />
-    </item>
-    <item>
-      <title>SameKeys 1.4</title>
-      <pubDate>Tue, 06 Oct 2026 21:25:55 GMT</pubDate>
-      <sparkle:version>5</sparkle:version>
-      <sparkle:shortVersionString>1.4</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description xml:lang="en">&lt;ul&gt;
-  &lt;li&gt;&lt;b&gt;Ctrl+Delete&lt;/b&gt;: deletes the word after the insertion point, as on Windows.&lt;/li&gt;
-  &lt;li&gt;&lt;b&gt;Shortcut groups&lt;/b&gt;: the System group is now part of Apps &amp;amp; System, where Ctrl+Alt+Delete for Force Quit lives.&lt;/li&gt;
-&lt;/ul&gt;</description>
-      <description xml:lang="zh-Hans">&lt;ul&gt;
-  &lt;li&gt;&lt;b&gt;Ctrl+Delete&lt;/b&gt;：删除光标后面的一个词，和 Windows 一样。&lt;/li&gt;
-  &lt;li&gt;&lt;b&gt;快捷键分组&lt;/b&gt;：「系统」分组并入「应用与系统」，Ctrl+Alt+Delete 强制退出现在在那里。&lt;/li&gt;
-&lt;/ul&gt;</description>
-      <description xml:lang="ja">&lt;ul&gt;
-  &lt;li&gt;&lt;b&gt;Ctrl+Delete&lt;/b&gt;：Windows と同じように、カーソルの後ろの単語を削除します。&lt;/li&gt;
-  &lt;li&gt;&lt;b&gt;ショートカットのグループ&lt;/b&gt;：「システム」グループを「アプリとシステム」に統合しました。Ctrl+Alt+Delete の強制終了はそちらにあります。&lt;/li&gt;
-&lt;/ul&gt;</description>
-      <enclosure url="https://github.com/lynnjeans/samekeys/releases/download/v1.4/SameKeys-1.4.dmg" length="5190828" type="application/octet-stream" sparkle:edSignature="2uwA0nZdn3mbUAH+TMGsK4YRvcVW6rgwC+xs27Oy6w0fzWgWU9t9TTrNJzdIvThLyZ6BNIClmmp3zjKl1YPGBQ==" />
+      <enclosure url="https://github.com/lynnjeans/samekeys/releases/download/v1.5/SameKeys-1.5.dmg" length="5266430" type="application/octet-stream" sparkle:edSignature="pieZwVrERnxHFeGjIwIVADOtcDo018L1HNY0LsDihOUkuRRJdnHynkwRUAX+GdigS9KBSvSrxMoWPb2iwcnSAA=="></enclosure>
     </item>
   </channel>
-</rss>
+</rss><!-- sparkle-signatures:
+edSignature: EgSvPRkY3d1AkANLGYGVOWdZCAzSNqG5j34wMcmHr4TvCXh83PbbhmsdUadw5a9YlGc3TifxD1299A2ChHTmBw==
+length: 7787
+-->
