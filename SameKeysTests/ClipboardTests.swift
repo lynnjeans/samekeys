@@ -54,6 +54,56 @@ import Testing
         history.clear()
         #expect(history.items.compactMap(\.text) == ["keep"])
     }
+
+    @Test func theTotalSizeDropsTheOldestButNeverPinnedOrTheNewest() {
+        let history = ClipboardHistory(items: [text(String(repeating: "p", count: 50), pinned: true)],
+                                       maximumTotalSize: 25)
+        for word in ["1111111111", "2222222222", "3333333333"] { history.add(text(word)) }
+        #expect(history.items.compactMap(\.text?.first) == ["3", "2", "p"], "20 bytes unpinned; pinned not counted")
+        history.add(text(String(repeating: "4", count: 40)))
+        #expect(history.items.compactMap(\.text?.first) == ["4", "p"], "Over the cap alone, the newest still stays")
+    }
+
+    @Test func aRepeatReturnsTheIdItKeeps() {
+        let history = ClipboardHistory()
+        let first = history.add(text("a"))
+        let again = text("a")
+        #expect(history.add(again) == first)
+        #expect(first != again.id)
+    }
+}
+
+@Suite struct ClipboardItemTests {
+    @Test func itKeepsASummaryNotTheContents() throws {
+        let long = String(repeating: "x", count: ClipboardItem.textLimit + 100)
+        let item = ClipboardItem(date: .now, contents: [NSPasteboard.PasteboardType.string.rawValue: Data(long.utf8)])
+        #expect(item.text?.count == ClipboardItem.textLimit)
+        #expect(item.size == long.utf8.count)
+        #expect(item.kind == .text)
+        #expect(item.thumbnail == nil)
+    }
+
+    @Test func anImageGetsASmallThumbnail() throws {
+        let image = NSImage(size: NSSize(width: 2000, height: 1000), flipped: false) { rect in
+            NSColor.red.setFill()
+            rect.fill()
+            return true
+        }
+        let tiff = try #require(image.tiffRepresentation)
+        let item = ClipboardItem(date: .now, contents: [NSPasteboard.PasteboardType.tiff.rawValue: tiff])
+        #expect(item.kind == .image)
+        let thumbnail = try #require(item.thumbnail.flatMap(NSBitmapImageRep.init(data:)))
+        #expect(max(thumbnail.pixelsWide, thumbnail.pixelsHigh) <= ClipboardItem.thumbnailSize)
+        #expect(item.thumbnail!.count < tiff.count / 100)
+    }
+
+    @Test func theSameContentsHaveTheSameDigest() {
+        let a = ClipboardItem(date: .now, contents: ["public.utf8-plain-text": Data("a".utf8), "public.html": Data("<b>a</b>".utf8)])
+        let b = ClipboardItem(date: .distantPast, contents: ["public.html": Data("<b>a</b>".utf8), "public.utf8-plain-text": Data("a".utf8)])
+        let c = ClipboardItem(date: .now, contents: ["public.utf8-plain-text": Data("a".utf8)])
+        #expect(a.hasSameContents(as: b))
+        #expect(!a.hasSameContents(as: c))
+    }
 }
 
 /// Runs against a private pasteboard, never the user's.
@@ -115,6 +165,22 @@ import Testing
         #expect(clipboard.history.items.first?.fileURL?.lastPathComponent == "report.pdf")
     }
 
+    @Test func aCopyIsWrittenToDiskAndARepeatLeavesNoFile() async throws {
+        let clipboard = ClipboardController(pasteboard: pasteboard, defaults: defaults, store: store)
+        clipboard.isEnabled = true
+        copy("once")
+        await clipboard.checkNow()
+        copy("other")
+        await clipboard.checkNow()
+        copy("once")
+        await clipboard.checkNow()
+        #expect(clipboard.history.items.compactMap(\.text) == ["once", "other"])
+        let first = try #require(clipboard.history.items.first)
+        #expect(store.contents(of: first.id)?[NSPasteboard.PasteboardType.string.rawValue] == Data("once".utf8))
+        let files = try FileManager.default.contentsOfDirectory(atPath: store.folder.appending(path: "items").path)
+        #expect(Set(files) == Set(clipboard.history.items.map { "\($0.id.uuidString).plist" }))
+    }
+
     @Test func theExclusionListIsEditableAndSaved() {
         let clipboard = ClipboardController(pasteboard: pasteboard, defaults: defaults, store: store)
         clipboard.exclude("com.apple.Safari")
@@ -131,27 +197,94 @@ import Testing
     let store = ClipboardStore(folder: FileManager.default.temporaryDirectory.appending(path: "SameKeysTests-\(UUID().uuidString)"))
 
     func text(_ string: String, pinned: Bool = false) -> ClipboardItem {
-        ClipboardItem(date: .now, contents: [NSPasteboard.PasteboardType.string.rawValue: Data(string.utf8)], isPinned: pinned)
+        written([NSPasteboard.PasteboardType.string.rawValue: Data(string.utf8)], pinned: pinned)
+    }
+
+    /// An item whose contents are on disk, as the monitor leaves it.
+    func written(_ contents: [String: Data], source: String? = nil, pinned: Bool = false) -> ClipboardItem {
+        let item = ClipboardItem(date: .now, sourceBundleID: source, contents: contents, isPinned: pinned)
+        try! store.writeContents(contents, of: item)
+        return item
+    }
+
+    func files(_ folder: String) throws -> Set<String> {
+        Set(try FileManager.default.contentsOfDirectory(atPath: store.folder.appending(path: folder).path))
     }
 
     @Test func historySurvivesARestart() throws {
-        let image = ClipboardItem(date: .now, sourceBundleID: "com.apple.Preview",
-                                  contents: [NSPasteboard.PasteboardType.png.rawValue: Data([1, 2, 3])])
+        let png = try #require(NSImage(size: NSSize(width: 300, height: 200), flipped: false) { rect in
+            NSColor.blue.setFill()
+            rect.fill()
+            return true
+        }.tiffRepresentation.flatMap(NSBitmapImageRep.init(data:))?.representation(using: .png, properties: [:]))
+        let imageContents = [NSPasteboard.PasteboardType.png.rawValue: png, NSPasteboard.PasteboardType.string.rawValue: Data("pic".utf8)]
+        let image = written(imageContents, source: "com.apple.Preview")
         let items = [text("b", pinned: true), image, text("a")]
         try store.save(items)
         let loaded = store.load()
-        #expect(loaded.map(\.id) == items.map(\.id), "Same order")
-        #expect(loaded.map(\.contents) == items.map(\.contents), "Same contents, every type")
-        #expect(loaded.first?.isPinned == true)
-        #expect(loaded[1].sourceBundleID == "com.apple.Preview")
+        #expect(loaded == items, "Same order and summary, thumbnail included")
+        #expect(loaded[1].thumbnail != nil)
+        #expect(store.contents(of: image.id) == imageContents, "Same contents, every type")
     }
 
     @Test func droppedItemsLeaveNoFileBehind() throws {
+        let image = written([NSPasteboard.PasteboardType.tiff.rawValue: NSImage(size: NSSize(width: 4, height: 4), flipped: false) { _ in true }.tiffRepresentation!])
+        let b = text("b")
+        try store.save([image, b])
+        #expect(try files("thumbnails") == ["\(image.id.uuidString).png"])
+        try store.save([b])
+        #expect(try files("items") == ["\(b.id.uuidString).plist"])
+        #expect(try files("thumbnails").isEmpty)
+    }
+
+    @Test func aCopyNotYetInTheHistoryIsLeftAloneUntilTheNextLaunch() throws {
+        let a = text("a")
+        try store.save([a])
+        let pending = text("being added")
+        try store.save([])
+        #expect(store.contents(of: pending.id) != nil, "Saving never sweeps")
+        _ = store.load()
+        #expect(store.contents(of: pending.id) == nil, "Launch does")
+    }
+
+    @Test func anItemWithoutItsFileIsDropped() throws {
         let a = text("a"), b = text("b")
         try store.save([a, b])
-        try store.save([b])
-        let files = try FileManager.default.contentsOfDirectory(atPath: store.folder.appending(path: "items").path)
-        #expect(files == ["\(b.id.uuidString).plist"])
+        try FileManager.default.removeItem(at: store.folder.appending(path: "items/\(a.id.uuidString).plist"))
+        #expect(store.load().map(\.id) == [b.id])
+        #expect(store.load().map(\.id) == [b.id])
+    }
+
+    @Test func aHistoryFromBeforeSK313IsDescribedOnce() throws {
+        let manager = FileManager.default
+        try manager.createDirectory(at: store.folder.appending(path: "items"), withIntermediateDirectories: true)
+        let ids = [UUID(), UUID(), UUID()]
+        let encoder = PropertyListEncoder()
+        encoder.outputFormat = .binary
+        try encoder.encode([NSPasteboard.PasteboardType.string.rawValue: Data("old text".utf8)])
+            .write(to: store.folder.appending(path: "items/\(ids[0].uuidString).plist"))
+        try encoder.encode([NSPasteboard.PasteboardType.fileURL.rawValue: Data("file:///tmp/a.pdf".utf8)])
+            .write(to: store.folder.appending(path: "items/\(ids[1].uuidString).plist"))
+        // ids[2] has no file; an orphan file has no entry.
+        try encoder.encode(["public.utf8-plain-text": Data("orphan".utf8)])
+            .write(to: store.folder.appending(path: "items/\(UUID().uuidString).plist"))
+        let index = """
+        {"version":1,"items":[
+          {"id":"\(ids[0].uuidString)","date":0,"sourceBundleID":"com.apple.TextEdit","isPinned":true},
+          {"id":"\(ids[1].uuidString)","date":0,"isPinned":false},
+          {"id":"\(ids[2].uuidString)","date":0,"isPinned":false}
+        ]}
+        """
+        try Data(index.utf8).write(to: store.folder.appending(path: "index.json"))
+
+        let loaded = store.load()
+        #expect(loaded.map(\.id) == Array(ids.prefix(2)))
+        #expect(loaded[0].text == "old text" && loaded[0].isPinned && loaded[0].sourceBundleID == "com.apple.TextEdit")
+        #expect(loaded[1].kind == .file)
+        #expect(try files("items").count == 2, "The orphan is gone")
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: store.folder.appending(path: "index.json"))) as? [String: Any]
+        #expect(json?["version"] as? Int == 2, "Saved in the new form")
+        #expect(store.load() == loaded)
     }
 
     @Test func theFolderIsPrivate() throws {
@@ -165,6 +298,16 @@ import Testing
         try FileManager.default.createDirectory(at: store.folder, withIntermediateDirectories: true)
         try Data("not json".utf8).write(to: store.folder.appending(path: "index.json"))
         #expect(store.load().isEmpty)
+    }
+
+    @Test func itemsDroppedByTheLimitsAtLaunchAreSaved() throws {
+        try store.save((0..<5).map { text("\($0)") })
+        let defaults = UserDefaults(suiteName: "ClipboardStoreTests.\(UUID().uuidString)")!
+        defaults.set(2, forKey: ClipboardController.Keys.limit)
+        let clipboard = ClipboardController(pasteboard: NSPasteboard(name: .init("SameKeysTests-\(UUID().uuidString)")),
+                                            defaults: defaults, store: store)
+        #expect(clipboard.history.items.compactMap(\.text) == ["0", "1"])
+        #expect(try files("items").count == 2)
     }
 
     @Test func theControllerSavesAsItGoes() {
@@ -227,14 +370,25 @@ import Testing
         }
     }
 
-    @Test func aChosenItemGoesBackInEveryForm() {
+    @Test func aChosenItemGoesBackInEveryForm() throws {
         let clipboard = ClipboardController(pasteboard: pasteboard, defaults: defaults, store: store)
-        let item = ClipboardItem(date: .now, contents: [
+        let contents = [
             NSPasteboard.PasteboardType.string.rawValue: Data("hi".utf8),
             NSPasteboard.PasteboardType.rtf.rawValue: Data("{\\rtf1 hi}".utf8),
-        ])
-        clipboard.restore(item)
+        ]
+        let item = ClipboardItem(date: .now, contents: contents)
+        try store.writeContents(contents, of: item)
+        #expect(clipboard.restore(item))
         #expect(pasteboard.string(forType: .string) == "hi")
         #expect(pasteboard.data(forType: .rtf) == Data("{\\rtf1 hi}".utf8))
+    }
+
+    @Test func anItemWhoseFileIsGoneLeavesThePasteboardAlone() {
+        let clipboard = ClipboardController(pasteboard: pasteboard, defaults: defaults, store: store)
+        pasteboard.clearContents()
+        pasteboard.setString("before", forType: .string)
+        let item = ClipboardItem(date: .now, contents: [NSPasteboard.PasteboardType.string.rawValue: Data("gone".utf8)])
+        #expect(!clipboard.restore(item))
+        #expect(pasteboard.string(forType: .string) == "before")
     }
 }

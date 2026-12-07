@@ -11,10 +11,13 @@ import OSLog
 /// only produce it when asked; a remote desktop client whose session has
 /// closed never does, and the read waits about a minute for it. On the main
 /// thread that froze the key and scroll taps and the menu bar (SK-302).
+/// The contents are written to disk on that thread too, and only a summary
+/// of them reaches the history (SK-313).
 @MainActor
 final class ClipboardMonitor {
     let pasteboard: NSPasteboard
     private let history: ClipboardHistory
+    private let store: ClipboardStore
     var privacy: ClipboardPrivacy
     /// The app in front when the copy happened, for copies that do not say
     /// where they came from.
@@ -27,17 +30,19 @@ final class ClipboardMonitor {
     private static let readQueue = DispatchQueue(label: "com.samekeys.clipboard-read", qos: .utility)
 
     /// Copies larger than this are not kept: a huge image would bloat the
-    /// history file for little use.
+    /// history for little use.
     nonisolated static let maximumSize = 10 * 1024 * 1024
 
     init(
         pasteboard: NSPasteboard = .general,
         history: ClipboardHistory,
+        store: ClipboardStore,
         privacy: ClipboardPrivacy,
         frontmostBundleID: @escaping @MainActor () -> String? = { NSWorkspace.shared.frontmostApplication?.bundleIdentifier }
     ) {
         self.pasteboard = pasteboard
         self.history = history
+        self.store = store
         self.privacy = privacy
         self.frontmostBundleID = frontmostBundleID
         lastChangeCount = pasteboard.changeCount
@@ -82,21 +87,51 @@ final class ClipboardMonitor {
         let pasteboard = UncheckedPasteboard(pasteboard: pasteboard)
         let privacy = privacy
         let frontmost = frontmostBundleID()
+        let store = store
         return Task { [weak self] in
             let item = await withCheckedContinuation { continuation in
                 Self.readQueue.async {
-                    continuation.resume(returning: Self.read(pasteboard.pasteboard, privacy: privacy, frontmost: frontmost))
+                    continuation.resume(returning: Self.readAndWrite(pasteboard.pasteboard, privacy: privacy,
+                                                                     frontmost: frontmost, store: store))
                 }
             }
-            guard let self else { return }
+            guard let self else {
+                if let item { store.removeContents(of: item.id) }
+                return
+            }
             reading = nil
-            if let item, isRunning { history.add(item) }
+            guard let item else { return }
+            // The same thing copied again keeps the item it already has.
+            if !isRunning || history.add(item) != item.id {
+                store.removeContents(of: item.id)
+            }
+        }
+    }
+
+    /// Reads the newest copy and writes its contents to disk. Returns its
+    /// summary, or nil when it is not to be kept or could not be written.
+    private nonisolated static func readAndWrite(
+        _ pasteboard: NSPasteboard, privacy: ClipboardPrivacy, frontmost: String?, store: ClipboardStore
+    ) -> ClipboardItem? {
+        autoreleasepool {
+            guard let contents = read(pasteboard, privacy: privacy, frontmost: frontmost) else { return nil }
+            let item = ClipboardItem(date: .now, sourceBundleID: contents.source, contents: contents.data)
+            do {
+                try store.writeContents(contents.data, of: item)
+            } catch {
+                Logger.clipboard.error("Could not save a copy: \(String(describing: error), privacy: .public)")
+                store.removeContents(of: item.id)
+                return nil
+            }
+            return item
         }
     }
 
     /// Reads the newest copy, or nil when it is not to be kept. May block
     /// for as long as the app that made the copy takes to provide it.
-    private nonisolated static func read(_ pasteboard: NSPasteboard, privacy: ClipboardPrivacy, frontmost: String?) -> ClipboardItem? {
+    private nonisolated static func read(
+        _ pasteboard: NSPasteboard, privacy: ClipboardPrivacy, frontmost: String?
+    ) -> (data: [String: Data], source: String?)? {
         guard let pasteboardItem = pasteboard.pasteboardItems?.first else { return nil }
         let types = pasteboardItem.types.map(\.rawValue)
         // Apps following nspasteboard.org name themselves; others are taken
@@ -122,7 +157,7 @@ final class ClipboardMonitor {
             Logger.clipboard.info("Copy skipped: \(size, privacy: .public) bytes is over the limit")
             return nil
         }
-        return ClipboardItem(date: .now, sourceBundleID: source, contents: contents)
+        return (contents, source)
     }
 }
 

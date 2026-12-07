@@ -43,7 +43,7 @@ struct ClipboardPage: View {
                         ForEach(ClipboardController.limitChoices, id: \.self) { Text("\($0) items").tag($0) }
                     }
                     .fixedSize()
-                    .help("Older items are dropped once there are more; pinned items are kept")
+                    .help("Older items are dropped once there are more, or once they take up more than 200 MB; pinned items are kept")
                     Button("Clear History") { clipboard.history.clear() }
                         .help("Removes everything except pinned items")
                         .disabled(clipboard.history.items.isEmpty)
@@ -271,8 +271,8 @@ private struct ExcludedAppsCard: View {
     }
 }
 
-/// Small previews of copied images, made once per item. A copied image can
-/// be several megabytes; decoding it on every redraw would stall scrolling.
+/// Copied images' previews, from the small PNG made when the copy was read;
+/// decoded once per item.
 @MainActor
 enum Thumbnails {
     private static let cache = NSCache<NSUUID, NSImage>()
@@ -280,14 +280,7 @@ enum Thumbnails {
     static func image(for item: ClipboardItem) -> NSImage? {
         guard item.kind == .image else { return nil }
         if let cached = cache.object(forKey: item.id as NSUUID) { return cached }
-        let data = item.contents[NSPasteboard.PasteboardType.png.rawValue]
-            ?? item.contents[NSPasteboard.PasteboardType.tiff.rawValue]
-        guard let data, let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, [
-                  kCGImageSourceCreateThumbnailFromImageAlways: true,
-                  kCGImageSourceThumbnailMaxPixelSize: 96,
-              ] as CFDictionary) else { return nil }
-        let image = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
+        guard let data = item.thumbnail, let image = NSImage(data: data) else { return nil }
         cache.setObject(image, forKey: item.id as NSUUID)
         return image
     }

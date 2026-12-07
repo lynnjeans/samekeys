@@ -49,6 +49,7 @@ final class ClipboardController {
     @ObservationIgnored private lazy var globalHotKey = GlobalHotKey { [weak self] in self?.togglePanel?() }
 
     @ObservationIgnored private let monitor: ClipboardMonitor
+    @ObservationIgnored private let store: ClipboardStore
     @ObservationIgnored private let defaults: UserDefaults
 
     enum Keys {
@@ -60,26 +61,32 @@ final class ClipboardController {
 
     init(pasteboard: NSPasteboard = .general, defaults: UserDefaults = .standard, store: ClipboardStore = ClipboardStore()) {
         self.defaults = defaults
+        self.store = store
         let excluded = defaults.stringArray(forKey: Keys.excludedApps)
             ?? ClipboardPrivacy.defaultExcludedApps.sorted()
         let limit = defaults.object(forKey: Keys.limit) as? Int ?? 200
-        let history = ClipboardHistory(items: store.load(), limit: limit)
+        let saved = store.load()
+        let history = ClipboardHistory(items: saved, limit: limit)
         // Every change is written straight away: copies are rare events,
-        // and each writes one small file plus the index.
-        history.onChange = { items in
+        // and each rewrites only the index; the contents were written
+        // when the copy was read.
+        let save = { (items: [ClipboardItem]) in
             do {
                 try store.save(items)
             } catch {
                 Logger.clipboard.error("Could not save the clipboard history: \(String(describing: error), privacy: .public)")
             }
         }
+        history.onChange = save
+        // The limits may have dropped items at launch.
+        if history.items.count != saved.count { save(history.items) }
         self.history = history
         excludedApps = excluded
         hotKey = defaults.data(forKey: Keys.hotKey).flatMap { try? JSONDecoder().decode(KeyCombo.self, from: $0) }
             ?? Self.defaultHotKey
         isEnabled = defaults.bool(forKey: Keys.enabled)
         monitor = ClipboardMonitor(
-            pasteboard: pasteboard, history: history,
+            pasteboard: pasteboard, history: history, store: store,
             privacy: ClipboardPrivacy(excludedApps: Set(excluded))
         )
         update()
@@ -115,16 +122,24 @@ final class ClipboardController {
         update()
     }
 
-    /// Puts an item back on the pasteboard in every form it was copied in.
-    /// It then counts as the newest copy and moves to the top.
-    func restore(_ item: ClipboardItem) {
+    /// Puts an item back on the pasteboard in every form it was copied in,
+    /// read from disk. It then counts as the newest copy and moves to the
+    /// top. Returns false, leaving the pasteboard alone, when its contents
+    /// can no longer be read.
+    @discardableResult
+    func restore(_ item: ClipboardItem) -> Bool {
+        guard let contents = store.contents(of: item.id) else {
+            Logger.clipboard.error("A history item's contents are missing; nothing pasted")
+            return false
+        }
         let pasteboard = monitor.pasteboard
         pasteboard.clearContents()
         let pasteboardItem = NSPasteboardItem()
         for type in ClipboardItem.keptTypes {
-            if let data = item.contents[type.rawValue] { pasteboardItem.setData(data, forType: type) }
+            if let data = contents[type.rawValue] { pasteboardItem.setData(data, forType: type) }
         }
         pasteboard.writeObjects([pasteboardItem])
+        return true
     }
 
     /// Checks the pasteboard now rather than at the next poll; for tests.

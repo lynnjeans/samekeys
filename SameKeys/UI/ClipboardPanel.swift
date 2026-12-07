@@ -39,8 +39,12 @@ final class ClipboardPanelController {
     /// as choosing an entry does on Windows. The item stays on the
     /// pasteboard, so any later paste gives it again.
     private func paste(_ item: ClipboardItem) {
-        clipboard.restore(item)
+        let restored = clipboard.restore(item)
         close()
+        guard restored else {
+            NSSound.beep()
+            return
+        }
         // Pasting is a ⌘V sent to the app; that needs Accessibility. Without
         // it the item is still on the pasteboard for the user to paste.
         guard CGPreflightPostEventAccess() else { return }

@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// The copies SameKeys has kept, newest first. Pinned items never count
-/// against the limit and are never dropped.
+/// against the limits and are never dropped.
 @MainActor
 @Observable
 final class ClipboardHistory {
@@ -18,23 +18,40 @@ final class ClipboardHistory {
         didSet { trim() }
     }
 
-    init(items: [ClipboardItem] = [], limit: Int = 200) {
+    /// How many bytes the unpinned items may take up together, on disk.
+    /// Screenshots run to 10 MB each; without this, 200 of them took
+    /// half a gigabyte (SK-313).
+    let maximumTotalSize: Int
+
+    static let defaultMaximumTotalSize = 200 * 1024 * 1024
+
+    init(items: [ClipboardItem] = [], limit: Int = 200, maximumTotalSize: Int = defaultMaximumTotalSize) {
         self.items = items
         self.limit = limit
+        self.maximumTotalSize = maximumTotalSize
         trim()
     }
 
     /// Adds a copy at the top. The same contents copied again move up
-    /// instead of appearing twice, keeping their pin.
-    func add(_ item: ClipboardItem) {
+    /// instead of appearing twice, keeping their pin and their id; the id
+    /// kept is returned, so the caller can delete what it wrote for the
+    /// new one.
+    @discardableResult
+    func add(_ item: ClipboardItem) -> ClipboardItem.ID {
         var item = item
-        if let index = items.firstIndex(where: { $0.hasSameContents(as: item) }) {
-            item.isPinned = items[index].isPinned
-            item.id = items[index].id
-            items.remove(at: index)
+        var updated = items
+        if let index = updated.firstIndex(where: { $0.hasSameContents(as: item) }) {
+            item.isPinned = updated[index].isPinned
+            item.id = updated[index].id
+            item.thumbnail = updated[index].thumbnail
+            updated.remove(at: index)
         }
-        items.insert(item, at: 0)
+        updated.insert(item, at: 0)
+        // One change, saved once: removing the old place first would save
+        // a history without the item and delete its contents.
+        items = updated
         trim()
+        return item.id
     }
 
     func setPinned(_ id: ClipboardItem.ID, _ pinned: Bool) {
@@ -53,13 +70,16 @@ final class ClipboardHistory {
         items.removeAll { !$0.isPinned }
     }
 
-    /// Drops the oldest unpinned items beyond the limit.
+    /// Drops the oldest unpinned items beyond the limit or the total size.
+    /// The newest copy always stays.
     private func trim() {
         var unpinned = 0
+        var size = 0
         let kept = items.filter { item in
             guard !item.isPinned else { return true }
             unpinned += 1
-            return unpinned <= limit
+            size += item.size
+            return unpinned <= limit && (unpinned == 1 || size <= maximumTotalSize)
         }
         // Assigned only when something goes, so a no-op saves nothing.
         if kept.count != items.count { items = kept }

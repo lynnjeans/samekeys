@@ -15176,60 +15176,60 @@
         }
       }
     },
-    "Older items are dropped once there are more; pinned items are kept" : {
+    "Older items are dropped once there are more, or once they take up more than 200 MB; pinned items are kept" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ältere Einträge fallen weg, sobald es mehr werden; angeheftete bleiben"
+            "value" : "Ältere Einträge fallen weg, sobald es mehr werden oder sie mehr als 200 MB belegen; angeheftete bleiben"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los más antiguos se eliminan al haber más; los fijados se conservan"
+            "value" : "Los más antiguos se eliminan al haber más o al ocupar más de 200 MB; los fijados se conservan"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les plus anciens partent quand il y en a plus ; les éléments épinglés restent"
+            "value" : "Les plus anciens partent quand il y en a plus ou qu’ils dépassent 200 Mo ; les éléments épinglés restent"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "上限を超えると古い項目から削除されます。ピン留めした項目は残ります"
+            "value" : "上限の件数または 200 MB を超えると古い項目から削除されます。ピン留めした項目は残ります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "개수를 넘으면 오래된 항목부터 삭제되며, 고정한 항목은 유지됩니다"
+            "value" : "개수나 200MB를 넘으면 오래된 항목부터 삭제되며, 고정한 항목은 유지됩니다"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gdy jest ich więcej, najstarsze znikają; przypięte zostają"
+            "value" : "Gdy jest ich więcej lub zajmują ponad 200 MB, najstarsze znikają; przypięte zostają"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os mais antigos saem quando há mais; os itens fixados ficam"
+            "value" : "Os mais antigos saem quando há mais ou quando passam de 200 MB; os itens fixados ficam"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "超出后删除最旧的条目，固定的条目会保留"
+            "value" : "超出条数或超过 200 MB 后删除最旧的条目，固定的条目会保留"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "超出後刪除最舊的項目，固定的項目會保留"
+            "value" : "超出筆數或超過 200 MB 後刪除最舊的項目，固定的項目會保留"
           }
         }
       }
