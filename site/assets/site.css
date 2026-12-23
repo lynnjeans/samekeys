@@ -290,3 +290,23 @@ pre {
 .site-footer nav { display: flex; flex-wrap: wrap; gap: 8px 20px; }
 .site-footer a { color: var(--text-2); }
 .site-footer a:hover { color: var(--text); }
+
+/* Guides (SK-315): one article per page, in the site's narrow column. */
+
+.guide section { padding: clamp(44px, 6vw, 64px) 0; }
+.guide-head { padding: clamp(56px, 9vw, 96px) 0 clamp(8px, 2vw, 16px); text-align: center; }
+.guide-head h1 { font-size: clamp(2.1rem, 5vw, 3.2rem); }
+.guide-head .answer { font-size: clamp(1.1rem, 2.2vw, 1.3rem); max-width: 34em; margin: 22px auto 0; }
+.prose h2 { font-size: clamp(1.5rem, 3vw, 2rem); margin-bottom: 18px; }
+.prose p, .prose li { color: var(--text-2); }
+.prose p + p, .prose ol + p, .prose ul + p, .prose .table-card + p { margin-top: 14px; }
+.prose ol, .prose ul:not(.points) { padding-left: 1.3em; margin: 14px 0 0; display: grid; gap: 10px; }
+.prose strong { color: var(--text); }
+.prose .actions { justify-content: flex-start; margin-top: 30px; }
+.keys { width: 100%; border-collapse: collapse; font-size: 0.97rem; }
+.keys th, .keys td { padding: 12px 20px; text-align: left; vertical-align: middle; }
+.keys thead th { font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-2); border-bottom: 1px solid var(--line); }
+.keys tbody tr + tr > * { border-top: 1px solid var(--line); }
+.keys tbody th { font-weight: 500; }
+.keys td:last-child { color: var(--text-2); }
+@media (max-width: 560px) { .keys th, .keys td { padding: 10px 12px; } .keys { font-size: 0.9rem; } }

@@ -1,19 +1,19 @@
 // SameKeys website. Everything here is an enhancement: without it the page
 // still reads, and the download buttons still lead to the Releases page.
 
-// The download buttons, at the top and in the Download section: straight to
-// the latest release's disk image (SK-304), with its version under the lower
-// one, once there is a release; until then, a note that none exists yet.
+// The download buttons: straight to the latest release's disk image (SK-304),
+// with its version under the one in the Download section, once there is a
+// release; until then, a note that none exists yet.
 (async () => {
   const buttons = document.querySelectorAll("[data-download]");
   const status = document.querySelector("[data-release-status]");
-  if (!buttons.length || !status) return;
+  if (!buttons.length) return;
   try {
     const response = await fetch("https://api.github.com/repos/lynnjeans/samekeys/releases/latest", {
       headers: { Accept: "application/vnd.github+json" },
     });
     if (response.status === 404) {
-      status.textContent = status.dataset.none;
+      if (status) status.textContent = status.dataset.none;
       return;
     }
     if (!response.ok) return;
@@ -21,6 +21,7 @@
     const dmg = (release.assets || []).find((asset) => asset.name.endsWith(".dmg"));
     if (!dmg) return;
     buttons.forEach((button) => { button.href = dmg.browser_download_url; });
+    if (!status) return;
     const version = release.tag_name.replace(/^v/, "");
     status.textContent = status.dataset.version.replace("{version}", version);
   } catch {
@@ -54,6 +55,8 @@
     return null;
   }).find(Boolean);
   if (!wanted || wanted === current) return;
+  // Only where this page has that language: a guide in English alone offers none.
+  if (!document.querySelector(`link[rel="alternate"][hreflang="${wanted}"]`)) return;
 
   const bar = document.createElement("div");
   bar.className = "suggest";
